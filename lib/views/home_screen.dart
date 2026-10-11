@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:habit_tracker/controller/habit_provider.dart';
+import 'package:habit_tracker/services/notification_service.dart';
 import 'package:habit_tracker/views/habit_detail_screen.dart';
 import 'package:provider/provider.dart';
 import '../models/habit.dart';
@@ -74,6 +75,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+
                   IconButton(
                     icon: const Icon(Icons.settings_outlined),
                     onPressed: () {},

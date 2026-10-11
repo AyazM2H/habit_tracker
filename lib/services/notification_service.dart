@@ -69,19 +69,4 @@ class NotificationService {
     return scheduled;
   }
 
-  Future<void> showTestNotification() async {
-  await _plugin.show(
-    id: 999,
-    title: 'Test',
-    body: 'If you see this, notifications work',
-    notificationDetails: const NotificationDetails(
-      android: AndroidNotificationDetails(
-        'habit_reminders',
-        'Habit Reminders',
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-    ),
-  );
-}
 }

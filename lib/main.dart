@@ -19,7 +19,6 @@ void main() async {
   await Hive.openBox<HabitLog>('habit_logs');
 
   await NotificationService().init();
-  NotificationService().showTestNotification();
 
   runApp(const MyApp());
 }
