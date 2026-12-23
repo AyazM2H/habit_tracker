@@ -11,9 +11,12 @@ class HabitProvider extends ChangeNotifier {
   final Box<HabitLog> _logBox = Hive.box<HabitLog>('habit_logs');
   final _uuid = const Uuid();
 
-  List<Habit> get habits =>
-      _habitBox.values.where((h) => !h.archived).toList();
+  List<Habit> get habits => _habitBox.values.where((h) => !h.archived).toList();
 
+  List<Habit> get todaysHabits {
+    final today = DateTime.now();
+    return habits.where((h) => h.isScheduledOn(today)).toList();
+  }
   // ---------- Habit CRUD ----------
 
   Future<void> addHabit({
@@ -39,12 +42,13 @@ class HabitProvider extends ChangeNotifier {
     await _habitBox.add(habit);
     // Inside addHabit(), after saving the habit, add:
 if (reminderTime != null) {
-  await NotificationService().scheduleDailyReminder(
-    habitId: habit.id,
-    habitName: name,
-    hour: reminderTime.hour,
-    minute: reminderTime.minute,
-  );
+  await NotificationService().scheduleReminder(
+  habitId: habit.id,
+  habitName: name,
+  hour: reminderTime.hour,
+  minute: reminderTime.minute,
+  weekdays: frequencyType == 'custom' ? customDays : const [],
+);
 }
     notifyListeners();
   }
@@ -69,12 +73,13 @@ if (reminderTime != null) {
     await habit.save();
     // Inside updateHabit(), after habit.save(), add:
 if (reminderTime != null) {
-  await NotificationService().scheduleDailyReminder(
-    habitId: habit.id,
-    habitName: name,
-    hour: reminderTime.hour,
-    minute: reminderTime.minute,
-  );
+  await NotificationService().scheduleReminder(
+  habitId: habit.id,
+  habitName: name,
+  hour: reminderTime.hour,
+  minute: reminderTime.minute,
+  weekdays: frequencyType == 'custom' ? customDays : const [],
+);
 } else {
   await NotificationService().cancelReminder(habit.id);
 }
@@ -177,46 +182,74 @@ await NotificationService().cancelReminder(habit.id);
   }
 
   // ---------- Streaks ----------
+  // ---------- Streaks ----------
+  Habit? _habitById(String id) {
+    for (final h in _habitBox.values) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
+
+  DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+
+  DateTime _nextScheduledDay(Habit habit, DateTime after) {
+    var d = _addDays(after, 1);
+    for (int i = 0; i < 7 && !habit.isScheduledOn(d); i++) {
+      d = _addDays(d, 1);
+    }
+    return d;
+  }
 
   int getCurrentStreak(String habitId) {
-    int streak = 0;
-    DateTime day = _dateOnly(DateTime.now());
+    final habit = _habitById(habitId);
+    if (habit == null) return 0;
 
-    while (true) {
-      final log = getLogForDate(habitId, day);
-      if (log != null && log.status == 'done') {
+    final today = _dateOnly(DateTime.now());
+    final start = _dateOnly(habit.createdAt);
+    var day = today;
+
+    // A scheduled day that's still pending today doesn't break the streak.
+    if (habit.isScheduledOn(today) && !isDoneForDate(habitId, today)) {
+      day = _addDays(today, -1);
+    }
+
+    int streak = 0;
+    while (!day.isBefore(start)) {
+      if (habit.isScheduledOn(day)) {
+        if (!isDoneForDate(habitId, day)) break;
         streak++;
-        day = day.subtract(const Duration(days: 1));
-      } else {
-        break;
       }
+      day = _addDays(day, -1);
     }
     return streak;
   }
 
   int getLongestStreak(String habitId) {
-    final logs = _logBox.values
+    final habit = _habitById(habitId);
+    if (habit == null) return 0;
+
+    final dates = _logBox.values
         .where((l) => l.habitId == habitId && l.status == 'done')
         .map((l) => _dateOnly(l.date))
+        .where(habit.isScheduledOn)
+        .toSet()
         .toList()
       ..sort();
 
-    if (logs.isEmpty) return 0;
+    if (dates.isEmpty) return 0;
 
     int longest = 1;
     int current = 1;
-    for (int i = 1; i < logs.length; i++) {
-      final diff = logs[i].difference(logs[i - 1]).inDays;
-      if (diff == 1) {
+    for (int i = 1; i < dates.length; i++) {
+      if (_nextScheduledDay(habit, dates[i - 1]) == dates[i]) {
         current++;
-        longest = current > longest ? current : longest;
-      } else if (diff > 1) {
+      } else {
         current = 1;
       }
+      if (current > longest) longest = current;
     }
     return longest;
   }
-
   List<HabitLog> getLogsForHabit(String habitId) {
     return _logBox.values.where((l) => l.habitId == habitId).toList();
   }

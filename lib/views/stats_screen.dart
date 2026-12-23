@@ -41,11 +41,16 @@ class StatsScreen extends StatelessWidget {
 
     double avgCompletion = 0;
     if (habits.isNotEmpty) {
-      int totalPossible = habits.length * 7;
-      int totalDone = dailyCompletions.fold(0, (a, b) => a + b);
-      avgCompletion = totalPossible == 0 ? 0 : (totalDone / totalPossible) * 100;
+      final totalPossible = last7Days.fold<int>(
+        0,
+        (sum, day) => sum + habits.where((h) => h.isScheduledOn(day)).length,
+      );
+      final totalDone = dailyCompletions.fold<int>(0, (a, b) => a + b);
+      avgCompletion = totalPossible == 0
+          ? 0
+          : (totalDone / totalPossible) * 100;
     }
-
+    
     final sortedByStreak = [...habits]
       ..sort((a, b) => provider.getLongestStreak(b.id).compareTo(provider.getLongestStreak(a.id)));
 

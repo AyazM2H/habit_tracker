@@ -34,6 +34,11 @@ class Habit extends HiveObject {
   @HiveField(9)
   bool archived;
 
+  bool isScheduledOn(DateTime date) {
+  if (frequencyType == 'custom') return customDays.contains(date.weekday);
+  return true; // daily (and any legacy 'weekly' habits)
+  }
+
   Habit({
     required this.id,
     required this.name,

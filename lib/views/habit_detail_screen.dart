@@ -40,13 +40,17 @@ class HabitDetailScreen extends StatelessWidget {
     final leadingBlanks = firstDayOfMonth.weekday - 1;
 
     int completedThisMonth = 0;
+    int scheduledSoFar = 0;
     for (int day = 1; day <= daysInMonth; day++) {
       final date = DateTime(now.year, now.month, day);
       if (date.isAfter(now)) break;
+      if (!habit.isScheduledOn(date)) continue;
+      scheduledSoFar++;
       if (provider.isDoneForDate(habit.id, date)) completedThisMonth++;
     }
-    final daysSoFar = now.day;
-    final completionPct = daysSoFar == 0 ? 0 : ((completedThisMonth / daysSoFar) * 100).round();
+    final completionPct = scheduledSoFar == 0
+        ? 0
+        : ((completedThisMonth / scheduledSoFar) * 100).round();
 
     const monthNames = [
       'January', 'February', 'March', 'April', 'May', 'June',

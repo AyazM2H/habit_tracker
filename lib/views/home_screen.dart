@@ -40,7 +40,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<HabitProvider>();
     final theme = Theme.of(context);
-    final habits = provider.habits;
+    final habits = provider.todaysHabits;   // was provider.habits
     final today = DateTime.now();
 
     final doneToday = habits.where((h) => provider.isDoneForDate(h.id, today)).length;

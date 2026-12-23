@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'models/habit.dart';
 import 'models/habit_log.dart';
 import 'services/notification_service.dart';
+import 'dart:async';  
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,7 @@ void main() async {
   await NotificationService().init();
 
   runApp(const MyApp());
+   unawaited(NotificationService().init()); // was: await NotificationService().init();
 }
 
 class MyApp extends StatelessWidget {

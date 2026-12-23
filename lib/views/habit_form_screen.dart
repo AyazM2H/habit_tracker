@@ -36,7 +36,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       _nameController.text = h.name;
       _selectedIcon = h.icon;
       _selectedColor = h.color;
-      _frequencyType = h.frequencyType;
+      _frequencyType = h.frequencyType == 'custom' ? 'custom' : 'daily';
       _customDays = List.from(h.customDays);
       _targetCount = h.targetCount;
       if (h.reminderTime != null) {
@@ -53,10 +53,10 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
 
   void _saveHabit() async {
     final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a habit name')),
-      );
+    if (_frequencyType == 'custom' && _customDays.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Pick at least one day')));
       return;
     }
 
@@ -204,8 +204,6 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
             Row(
               children: [
                 _buildFrequencyChip('daily', 'Daily'),
-                const SizedBox(width: 8),
-                _buildFrequencyChip('weekly', 'Weekly'),
                 const SizedBox(width: 8),
                 _buildFrequencyChip('custom', 'Custom'),
               ],
